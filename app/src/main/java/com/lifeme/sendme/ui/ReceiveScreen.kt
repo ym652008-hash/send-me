@@ -218,11 +218,17 @@ fun ReceiveScreen(st: AppState, onExit: () -> Unit) {
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             when (st.recvState) {
-                TxState.Idle -> WaitingPanel(st, qrBitmap, copied) {
+                TxState.Idle -> WaitingPanel(st, qrBitmap, copied, {
                     copied = true
                     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                     cm?.setPrimaryClip(ClipData.newPlainText("address", st.recvAddress))
-                }
+                }, {
+                    st.resetReceive()
+                    started = false
+                    ShareServer.stop()
+                    host.stop()
+                    startHost()
+                })
 
                 TxState.Running -> {
                     TransferRoom(
@@ -289,7 +295,13 @@ fun ReceiveScreen(st: AppState, onExit: () -> Unit) {
 }
 
 @Composable
-private fun WaitingPanel(st: AppState, qrBitmap: Bitmap?, copied: Boolean, onCopy: () -> Unit) {
+private fun WaitingPanel(
+    st: AppState,
+    qrBitmap: Bitmap?,
+    copied: Boolean,
+    onCopy: () -> Unit,
+    onRetry: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -318,7 +330,17 @@ private fun WaitingPanel(st: AppState, qrBitmap: Bitmap?, copied: Boolean, onCop
                     Image(bmp.asImageBitmap(), null, modifier = Modifier.size(250.dp), contentScale = ContentScale.Fit)
                 } else {
                     Box(modifier = Modifier.size(250.dp), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.loading), color = Color(0xFF666680), fontSize = 13.sp)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(stringResource(R.string.loading), color = Color(0xFF666680), fontSize = 13.sp)
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                stringResource(R.string.refresh),
+                                color = Color(0xFF5B4BFF),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickableText { onRetry() }
+                            )
+                        }
                     }
                 }
             }

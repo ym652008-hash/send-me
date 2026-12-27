@@ -95,4 +95,17 @@
     <string name="allfiles_open">اسمح بكل الملفات</string>
     <string name="pick_folder">اختار مجلد</string>
     <string name="refresh">تحديث</string>
+    <string name="conn_searching">بندوّر على الموبايل التاني…</string>
+    <string name="conn_device">بنعمل الاتصال المباشر…</string>
+    <string name="conn_reaching">بنوصل للموبايل التاني…</string>
+    <string name="conn_cancel">إلغاء</string>
+    <string name="conn_elapsed">%1$d ثانية</string>
+    <string name="err_wifi_off">الواي فاي مقفول. شغّله وجرّب تاني.</string>
+    <string name="err_no_p2p">الاتصال المباشر مش متاح على الموبايل ده. اكتب العنوان بإيدك.</string>
+    <string name="err_not_found">ملقيناش الموبايل التاني. اتأكد إن شاشة «استلام» مفتوحة عنده، وبعدين جرّب تاني.</string>
+    <string name="err_unreachable">مش قادرين نوصل للعنوان. اتأكد إن الموبايلين على نفس الشبكة.</string>
+    <string name="err_refused">الموبايل التاني مش مستني استلام. اقفل «استلام» وافتحه تاني عنده.</string>
+    <string name="err_not_sendme">الجهاز اللي على العنوان ده مش شغّال Send me.</string>
+    <string name="err_timeout">الموبايل التاني مجاوبش في الوقت. جرّب تاني.</string>
+    <string name="err_bad_address">العنوان مش صح. اكتبه زي: 192.168.49.1:8080</string>
 </resources>

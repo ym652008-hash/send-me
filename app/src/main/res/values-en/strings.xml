@@ -95,4 +95,17 @@
     <string name="allfiles_open">Allow all files</string>
     <string name="pick_folder">Choose folder</string>
     <string name="refresh">Refresh</string>
+    <string name="conn_searching">Looking for the other phone…</string>
+    <string name="conn_device">Making the direct connection…</string>
+    <string name="conn_reaching">Reaching the other phone…</string>
+    <string name="conn_cancel">Cancel</string>
+    <string name="conn_elapsed">%1$d s</string>
+    <string name="err_wifi_off">Wi-Fi is off. Turn it on and try again.</string>
+    <string name="err_no_p2p">Direct connection is not available on this phone. Type the address instead.</string>
+    <string name="err_not_found">Could not find the other phone. Make sure its Receive screen is open, then try again.</string>
+    <string name="err_unreachable">Cannot reach that address. Check that both phones are on the same network.</string>
+    <string name="err_refused">The other phone is not waiting to receive. Close and reopen Receive there.</string>
+    <string name="err_not_sendme">That address is not running Send me.</string>
+    <string name="err_timeout">The other phone did not answer in time. Try again.</string>
+    <string name="err_bad_address">That address is not valid. Use a form like 192.168.49.1:8080</string>
 </resources>

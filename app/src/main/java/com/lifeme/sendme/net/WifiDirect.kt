@@ -60,6 +60,7 @@ class P2pHost(private val ctx: Context) {
     private val manager = ctx.getSystemService(Context.WIFI_P2P_SERVICE) as? WifiP2pManager
     private var channel: WifiP2pManager.Channel? = null
     private var receiver: BroadcastReceiver? = null
+    private val handler = Handler(Looper.getMainLooper())
     private var done = false
 
     fun start(onReady: (ip: String, mac: String?) -> Unit, onError: (String) -> Unit) {
@@ -74,6 +75,12 @@ class P2pHost(private val ctx: Context) {
         }
         channel = m.initialize(ctx, Looper.getMainLooper(), null)
         val ch = channel ?: run { onError("no_channel"); return }
+        handler.postDelayed({
+            if (!done) {
+                done = true
+                onError("timeout")
+            }
+        }, 9000)
 
         val filter = IntentFilter().apply {
             addAction(WifiP2pManager.WIFI_P2P_STATE_CHANGED_ACTION)
@@ -181,6 +188,8 @@ class P2pHost(private val ctx: Context) {
     }
 
     fun stop() {
+        handler.removeCallbacksAndMessages(null)
+        done = true
         try {
             receiver?.let { ctx.unregisterReceiver(it) }
         } catch (e: Exception) {
@@ -222,7 +231,10 @@ class P2pSender(private val ctx: Context) {
         this.onError = onError
         targetMac = mac.lowercase()
         channel = m.initialize(ctx, Looper.getMainLooper(), null)
-        val ch = channel ?: run { onError("no_channel"); return }
+        val ch = channel ?: run {
+            onError("no_p2p")
+            return
+        }
 
         val filter = IntentFilter().apply {
             addAction(WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION)
@@ -241,31 +253,50 @@ class P2pSender(private val ctx: Context) {
         } catch (e: Exception) {
         }
 
-        deadline = System.currentTimeMillis() + 45000
+        deadline = System.currentTimeMillis() + 13000
+        handler.postDelayed({ if (!finished) fail("timeout") }, 13000)
         m.removeGroup(ch, object : WifiP2pManager.ActionListener {
             override fun onSuccess() = beginDiscovery()
             override fun onFailure(reason: Int) = beginDiscovery()
         })
-        handler.postDelayed({ if (!finished) fail("timeout") }, 45000)
     }
 
+    private fun expired(): Boolean = System.currentTimeMillis() > deadline
+
     private fun beginDiscovery() {
-        val m = manager ?: return
-        val ch = channel ?: return
+        if (finished) return
+        if (expired()) {
+            fail("not_found")
+            return
+        }
+        val m = manager ?: return fail("no_p2p")
+        val ch = channel ?: return fail("no_p2p")
         m.discoverPeers(ch, object : WifiP2pManager.ActionListener {
             override fun onSuccess() {
                 discoverOnce()
             }
 
             override fun onFailure(reason: Int) {
-                handler.postDelayed({ if (!finished && !connectRequested) beginDiscovery() }, 1500)
+                if (reason == WifiP2pManager.P2P_UNSUPPORTED) {
+                    fail("no_p2p")
+                    return
+                }
+                handler.postDelayed({
+                    if (!finished && !connectRequested) {
+                        if (expired()) fail("not_found") else beginDiscovery()
+                    }
+                }, 1200)
             }
         })
-        handler.postDelayed({ if (!finished && !connectRequested) discoverOnce() }, 2500)
+        handler.postDelayed({ if (!finished && !connectRequested) discoverOnce() }, 2000)
     }
 
     private fun discoverOnce() {
         if (finished || connectRequested) return
+        if (expired()) {
+            fail("not_found")
+            return
+        }
         val m = manager ?: return
         val ch = channel ?: return
         m.requestPeers(ch) { peers ->
@@ -274,11 +305,8 @@ class P2pSender(private val ctx: Context) {
             if (match != null) {
                 connect(match)
             } else {
-                if (System.currentTimeMillis() > deadline) {
-                    fail("not_found")
-                } else {
-                    handler.postDelayed({ if (!finished && !connectRequested) discoverOnce() }, 1200)
-                }
+                if (expired()) fail("not_found")
+                else handler.postDelayed({ if (!finished && !connectRequested) discoverOnce() }, 1000)
             }
         }
     }
@@ -294,12 +322,18 @@ class P2pSender(private val ctx: Context) {
         }
         m.connect(ch, cfg, object : WifiP2pManager.ActionListener {
             override fun onSuccess() {
-                handler.postDelayed({ checkConnection() }, 1200)
+                handler.postDelayed({ checkConnection() }, 900)
             }
 
             override fun onFailure(reason: Int) {
                 connectRequested = false
-                if (System.currentTimeMillis() > deadline) fail("connect_failed")
+                if (reason == WifiP2pManager.BUSY) {
+                    handler.postDelayed({ if (!finished) checkConnection() }, 900)
+                } else if (expired()) {
+                    fail("connect_failed")
+                } else {
+                    handler.postDelayed({ if (!finished && !connectRequested) discoverOnce() }, 800)
+                }
             }
         })
     }
@@ -310,18 +344,16 @@ class P2pSender(private val ctx: Context) {
         val ch = channel ?: return
         m.requestConnectionInfo(ch) { info: WifiP2pInfo? ->
             if (finished) return@requestConnectionInfo
-            if (info != null && info.groupFormed) {
-                val ip = info.groupOwnerAddress?.hostAddress
-                if (ip != null) {
-                    finished = true
-                    handler.post { onReady?.invoke(ip) }
-                    return@requestConnectionInfo
-                }
+            val ip = if (info != null && info.groupFormed) info.groupOwnerAddress?.hostAddress else null
+            if (ip != null) {
+                finished = true
+                handler.post { onReady?.invoke(ip) }
+                return@requestConnectionInfo
             }
-            if (System.currentTimeMillis() > deadline) {
-                fail("no_group")
+            if (expired()) {
+                fail("connect_failed")
             } else {
-                handler.postDelayed({ checkConnection() }, 1200)
+                handler.postDelayed({ checkConnection() }, 900)
             }
         }
     }
@@ -331,6 +363,8 @@ class P2pSender(private val ctx: Context) {
         finished = true
         onError?.invoke(code)
     }
+
+    fun cancel() = stop()
 
     fun stop() {
         finished = true

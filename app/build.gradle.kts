@@ -12,31 +12,24 @@ android {
         applicationId = "com.lifeme.sendme"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.2"
+        versionCode = 3
+        versionName = "1.3"
         resourceConfigurations += listOf("ar", "en")
     }
 
-    val ksFile = file("../keystore/sendme.jks")
-    val ksProps = java.util.Properties().apply {
-        val f = file("../keystore/keystore.properties")
-        if (f.exists()) f.inputStream().use { load(it) }
-    }
     signingConfigs {
         create("release") {
-            if (ksFile.exists()) {
-                storeFile = ksFile
-                storePassword = ksProps.getProperty("storePassword", "")
-                keyAlias = ksProps.getProperty("keyAlias", "sendme")
-                keyPassword = ksProps.getProperty("keyPassword", "")
-            }
+            storeFile = file("../keystore/sendme.jks")
+            storePassword = "sendme2026"
+            keyAlias = "sendme"
+            keyPassword = "sendme2026"
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            if (ksFile.exists()) signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 

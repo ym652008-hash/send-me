@@ -46,7 +46,7 @@ object Qr {
         }
     }
 
-    data class Target(val ip: String, val port: Int, val mac: String?, val lan: String?)
+    data class Target(val ip: String, val port: Int, val mac: String?, val lan: String?, val explicitPort: Boolean = true)
 
     fun buildPayload(ip: String, port: Int, mac: String?, lan: String?): String {
         val sb = StringBuilder("sendme://").append(ip).append(':').append(port)
@@ -74,14 +74,15 @@ object Qr {
                 }
             }
         }
-        return Target(ip, port, mac, lan)
+        return Target(ip, port, mac, lan, true)
     }
 
     fun parseManual(input: String): Target? {
         val t = input.trim().removePrefix("http://").removePrefix("https://").trimEnd('/')
         val m = Regex("^([0-9]{1,3}(?:\\.[0-9]{1,3}){3})(?::(\\d{1,5}))?$").find(t) ?: return null
         val ip = m.groupValues[1]
+        val explicit = m.groupValues[2].isNotEmpty()
         val port = m.groupValues[2].toIntOrNull() ?: 8080
-        return Target(ip, port, null, null)
+        return Target(ip, port, null, null, explicit)
     }
 }
